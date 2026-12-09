@@ -34230,7 +34230,7 @@ async function run() {
             return;
         }
         const title = String(pr.title ?? '');
-        info(`Validating PR title: "${title}"`);
+        info(`Checking PR title: "${title}"`);
         const parsed = parseConventionalTitle(title);
         if (!parsed) {
             setFailed(`PR title "${title}" does not match "type(scope): description". ` +
