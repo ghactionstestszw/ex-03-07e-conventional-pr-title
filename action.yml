@@ -1,0 +1,21 @@
+name: 'Conventional PR Title'
+description: 'Validates the pull request title against the Conventional Commits format'
+author: 'your-github-login'
+branding:
+  icon: 'check-circle'
+  color: 'green'
+inputs:
+  types:
+    description: 'Allowed commit types (comma-separated)'
+    required: false
+    default: 'feat,fix,docs,style,refactor,perf,test,build,ci,chore,revert'
+outputs:
+  type:
+    description: 'Detected commit type'
+  scope:
+    description: 'Detected scope (empty if none)'
+  breaking:
+    description: 'true if the title marks a breaking change (!)'
+runs:
+  using: 'node24'
+  main: 'dist/index.js'
