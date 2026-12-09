@@ -8,37 +8,58 @@ export interface ParsedTitle {
   description: string
 }
 
-/**
- * Parses a PR title in the Conventional Commits format: type(scope)!: description
- *
- *   "feat: add button"         → { type: 'feat', scope: null,  breaking: false, description: 'add button' }
- *   "fix(auth): token refresh" → { type: 'fix',  scope: 'auth', breaking: false, ... }
- *   "feat(api)!: new format"   → { type: 'feat', scope: 'api',  breaking: true,  ... }
- *   "Update readme"            → null
- */
+// type(scope)!: description
 export function parseConventionalTitle(title: string): ParsedTitle | null {
-  // TODO: implement with a regular expression
-  return null
+  const match = title.match(/^(\w+)(?:\(([^)]+)\))?(!)?: (.+)$/)
+  if (!match) return null
+  return {
+    type: match[1],
+    scope: match[2] ?? null,
+    breaking: match[3] === '!',
+    description: match[4]
+  }
 }
 
-/** Returns true if `type` is in `allowedTypes`. */
 export function validateType(type: string, allowedTypes: string[]): boolean {
-  // TODO: implement
-  return false
+  return allowedTypes.includes(type)
 }
 
-/**
- * TODO:
- * 1. Read the `types` input (core.getInput) and split it into an array
- * 2. Get the PR from github.context.payload.pull_request;
- *    if there is none, call core.setFailed('This action only works on pull_request events.')
- * 3. Parse the title; if it is invalid or the type is not allowed, call core.setFailed(...)
- * 4. Otherwise set the outputs `type`, `scope` (empty string if none) and `breaking` ('true'/'false')
- */
 export async function run(): Promise<void> {
   try {
-    core.info(`Event: ${github.context.eventName}`)
-    // TODO: implementation
+    const allowedTypes = core
+      .getInput('types')
+      .split(',')
+      .map((t) => t.trim())
+      .filter((t) => t.length > 0)
+
+    const pr = github.context.payload.pull_request
+    if (!pr) {
+      core.setFailed('This action only works on pull_request events.')
+      return
+    }
+
+    const title = String(pr.title ?? '')
+    core.info(`Validating PR title: "${title}"`)
+
+    const parsed = parseConventionalTitle(title)
+    if (!parsed) {
+      core.setFailed(
+        `PR title "${title}" does not match "type(scope): description". ` +
+          `Allowed types: ${allowedTypes.join(', ')}`
+      )
+      return
+    }
+    if (!validateType(parsed.type, allowedTypes)) {
+      core.setFailed(
+        `Type "${parsed.type}" is not allowed. Allowed: ${allowedTypes.join(', ')}`
+      )
+      return
+    }
+
+    core.setOutput('type', parsed.type)
+    core.setOutput('scope', parsed.scope ?? '')
+    core.setOutput('breaking', String(parsed.breaking))
+    core.info(`Valid: type=${parsed.type}, scope=${parsed.scope}, breaking=${parsed.breaking}`)
   } catch (error) {
     core.setFailed(error instanceof Error ? error.message : String(error))
   }
