@@ -39,7 +39,7 @@ export async function run(): Promise<void> {
     }
 
     const title = String(pr.title ?? '')
-    core.info(`Validating PR title: "${title}"`)
+    core.info(`Checking PR title: "${title}"`)
 
     const parsed = parseConventionalTitle(title)
     if (!parsed) {
