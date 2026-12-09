@@ -21,8 +21,16 @@ jobs:
       - run: npm ci
       - run: npm test
 
-      # TODO: build the action (npm run bundle)
-      # TODO: fail if dist/ differs from the committed version
+      - name: Build action
+        run: npm run bundle
+
+      - name: Verify dist/ is up to date
+        run: |
+          if [ -n "$(git status --porcelain dist/)" ]; then
+            echo "::error::dist/ is out of date. Run 'npm run bundle' and commit the result."
+            git status --porcelain dist/
+            exit 1
+          fi
 
   integration-test:
     if: github.event_name == 'pull_request'
@@ -30,5 +38,20 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # TODO: run the action from this repository (uses: ./) with id: title
-      # TODO: print the outputs type, scope, breaking; fail if `type` is empty
+      - name: Validate PR title
+        id: title
+        uses: ./
+        with:
+          types: 'feat,fix,docs,style,refactor,perf,test,build,ci,chore,revert'
+
+      - name: Check outputs
+        run: |
+          echo "type=$TYPE scope=$SCOPE breaking=$BREAKING"
+          if [ -z "$TYPE" ]; then
+            echo "::error::Output 'type' is empty"
+            exit 1
+          fi
+        env:
+          TYPE: ${{ steps.title.outputs.type }}
+          SCOPE: ${{ steps.title.outputs.scope }}
+          BREAKING: ${{ steps.title.outputs.breaking }}
